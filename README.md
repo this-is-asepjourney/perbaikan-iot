@@ -38,7 +38,11 @@ perbaikan-iot/
 
 Proyek ini telah terintegrasi penuh dengan infrastruktur homelab sesuai [INTEGRASI_PERBAIKAN_IOT.md](INTEGRASI_PERBAIKAN_IOT.md):
 
-- **PostgreSQL 16 bersama** (`postgres:5432`, DB: `perbaikan_iot`): SQLAlchemy pool dibatasi maksimal `PG_POOL_MAX=5` (aman untuk shared `max_connections=60`). URL `postgresql://...` otomatis dinormalisasi ke `postgresql+psycopg://...`.
+- **PostgreSQL 16 bersama** (`postgres:5432`, DB: `perbaikan_iot`): SQLAlchemy pool dibatasi maksimal `PG_POOL_MAX=5` (aman untuk shared `max_connections=60`). URL `postgresql://...` otomatis dinormalisasi ke `postgresql+psycopg://...`, atau dirakit otomatis dari `PG_HOST`, `PG_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, dan `PG_DB`.
+- **Alokasi Port Homelab (bebas bentrok):**
+  - `perbaikan-iot` (Next.js Web + Proxy): **`3106`** (menghindari `3001` Uptime Kuma & `3005` PSM Web)
+  - `perbaikan-iot-api` (FastAPI Backend internal): **`8106`** (menghindari `8000` PAP API, `8001` PSM API, & `8090` Aaron Core)
+  - Layanan bersama: `postgres:5432`, `aaron-core:8090`, `mosquitto:1883`, `minio:9000` (console `9002`)
 - **Docker Compose Homelab** (`docker-compose.yml`): berjalan di jaringan eksternal `homelab`, port `3106:3106`, `mem_limit: 192m`, `NODE_OPTIONS=--max-old-space-size=144`, dan label Auto-Discovery Aaron Blueprint Flow (`aaron.layer: "apps"`, `aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"`).
   - Untuk deployment standalone (dengan container PostgreSQL sendiri), gunakan `docker compose -f docker-compose.standalone.yml up -d --build`.
 - **Aaron Core v3.5 API Client** (`backend/app/services/aaron_client.py`): autentikasi via header `X-Aaron-Key` (Scoped API Key role `developer`):
@@ -98,7 +102,7 @@ $env:DATABASE_URL="sqlite:///./dev.db"
 Push-Location backend
 ..\backend\.venv\Scripts\alembic.exe upgrade head
 ..\backend\.venv\Scripts\python.exe -m app.services.seed
-..\backend\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+..\backend\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8106
 Pop-Location
 ```
 
@@ -114,7 +118,7 @@ The suite covers authentication, Argon2/JWT, RBAC, factory/line validation, MCID
 ```bash
 cd frontend
 npm install
-npm run dev     # proxies /api/v1/* to BACKEND_INTERNAL_URL (default http://localhost:8000)
+npm run dev     # proxies /api/v1/* to BACKEND_INTERNAL_URL (default http://localhost:8106)
 # or production build:
 npm run build && npm run start
 ```
@@ -156,5 +160,6 @@ chmod +x scripts/backup.sh scripts/restore.sh
 ```
 
 Test restoration periodically on a staging host: verify `GET /health`, log in, confirm device/repair counts match, and open a sample before/after repair photo.
-#   p e r b a i k a n - i o t  
+#   p e r b a i k a n - i o t 
+ 
  

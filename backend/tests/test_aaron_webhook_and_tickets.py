@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 from tests.conftest import make_image_bytes
 
 
@@ -251,3 +251,38 @@ def test_repair_photo_uploads_to_aaron_minio_when_configured(
     assert photo["external_url"].startswith("http://minio:9000/images/")
     assert len(fake.published) == 1
     assert fake.published[0][0] == "aaron/perbaikan-iot/MINIO-01/repair_created"
+
+
+def test_settings_homelab_env_composition_and_cors() -> None:
+    # Auto-compose URL from POSTGRES_USER / POSTGRES_PASSWORD / PG_HOST / PG_DB
+    composed = Settings(
+        _env_file=None,
+        DATABASE_URL="",
+        PG_HOST="postgres",
+        PG_PORT=5432,
+        POSTGRES_USER="fadb",
+        POSTGRES_PASSWORD="secret@123",
+        PG_DB="perbaikan_iot",
+        SERVER_LAN_IP="192.168.25.105",
+        SERVER_TS_IP="100.78.113.53",
+        APP_PORT=3106,
+    )
+    assert composed.sqlalchemy_database_url == (
+        "postgresql+psycopg://fadb:secret%40123@postgres:5432/perbaikan_iot"
+    )
+    origins = composed.cors_origins_list
+    assert "http://192.168.25.105:3106" in origins
+    assert "http://100.78.113.53:3106" in origins
+
+    # Normalize postgresql:// -> postgresql+psycopg:// when DATABASE_URL is explicitly provided
+    normalized = Settings(
+        _env_file=None,
+        DATABASE_URL="postgresql://fadb:wokeh123@postgres:5432/perbaikan_iot",
+    )
+    assert normalized.sqlalchemy_database_url == (
+        "postgresql+psycopg://fadb:wokeh123@postgres:5432/perbaikan_iot"
+    )
+
+    # Default fallback to SQLite when neither DATABASE_URL nor PG_HOST is set
+    fallback = Settings(_env_file=None, DATABASE_URL="", PG_HOST="")
+    assert fallback.sqlalchemy_database_url == "sqlite:///./dev.db"

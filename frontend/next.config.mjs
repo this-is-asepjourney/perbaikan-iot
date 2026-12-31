@@ -5,7 +5,7 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    const backendUrl = process.env.BACKEND_INTERNAL_URL || "http://localhost:8000";
+    const backendUrl = process.env.BACKEND_INTERNAL_URL || "http://localhost:8106";
     return [
       {
         source: "/api/health",

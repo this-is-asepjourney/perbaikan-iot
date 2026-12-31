@@ -1,5 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote_plus
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,8 +16,21 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     TZ: str = "Asia/Jakarta"
 
+    # Homelab Network & Ports (avoids 3001 Uptime Kuma, 3005 PSM Web, 8000 PAP, 8001 PSM API, 8090 Aaron Core)
+    SERVER_LAN_IP: str = ""
+    SERVER_TS_IP: str = ""
+    APP_PORT: int = 3106
+    API_PORT: int = 8106
+
     # Database & PostgreSQL Pool Guardrail (shared homelab max_connections=60)
-    DATABASE_URL: str = "sqlite:///./dev.db"
+    DATABASE_URL: str = ""
+    PG_HOST: str = ""
+    PG_PORT: int = 5432
+    POSTGRES_USER: str = ""
+    POSTGRES_PASSWORD: str = ""
+    PG_USER: str = ""
+    PG_PASSWORD: str = ""
+    PG_DB: str = "perbaikan_iot"
     PG_POOL_MIN: int = 1
     PG_POOL_MAX: int = 5
 
@@ -28,6 +43,13 @@ class Settings(BaseSettings):
     PHOTO_STORAGE: str = "./storage/repair-photos"
     PHOTO_STORAGE_MODE: str = "auto"
     MAX_PHOTO_SIZE_MB: int = 10
+    MINIO_PORT: int = 9000
+
+    # Mosquitto MQTT Transport (Homelab)
+    MQTT_BROKER_HOST: str = "mosquitto"
+    MQTT_PORT: int = 1883
+    MQTT_USER: str = ""
+    MQTT_PASSWORD: str = ""
 
     # Aaron Core v3.5 Homelab Integration
     AARON_CORE_URL: str = "http://aaron-core:8090"
@@ -51,11 +73,22 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
-        if url.startswith("postgresql://"):
-            return url.replace("postgresql://", "postgresql+psycopg://", 1)
-        if url.startswith("postgres://"):
-            return url.replace("postgres://", "postgresql+psycopg://", 1)
-        return url
+        if url:
+            if url.startswith("postgresql://"):
+                return url.replace("postgresql://", "postgresql+psycopg://", 1)
+            if url.startswith("postgres://"):
+                return url.replace("postgres://", "postgresql+psycopg://", 1)
+            return url
+
+        pg_user = (self.POSTGRES_USER or self.PG_USER).strip()
+        pg_password = self.POSTGRES_PASSWORD or self.PG_PASSWORD
+        if self.PG_HOST.strip() and pg_user and pg_password:
+            return (
+                f"postgresql+psycopg://{quote_plus(pg_user)}:{quote_plus(pg_password)}"
+                f"@{self.PG_HOST.strip()}:{self.PG_PORT}/{self.PG_DB.strip()}"
+            )
+
+        return "sqlite:///./dev.db"
 
     @property
     def aaron_configured(self) -> bool:
@@ -63,7 +96,12 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        if self.SERVER_LAN_IP.strip():
+            origins.append(f"http://{self.SERVER_LAN_IP.strip()}:{self.APP_PORT}")
+        if self.SERVER_TS_IP.strip():
+            origins.append(f"http://{self.SERVER_TS_IP.strip()}:{self.APP_PORT}")
+        return list(dict.fromkeys(origins))
 
     @property
     def photo_storage_path(self) -> Path:

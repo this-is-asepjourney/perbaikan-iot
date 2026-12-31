@@ -15,6 +15,7 @@ COPY entrypoint.sh .
 
 RUN chmod +x entrypoint.sh && mkdir -p /app/storage
 
-EXPOSE 8000
+ENV API_PORT=8106
+EXPOSE 8106
 
 ENTRYPOINT ["./entrypoint.sh"]

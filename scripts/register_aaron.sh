@@ -9,7 +9,9 @@ set -euo pipefail
 #   ENABLE_DEFAULT_RULES=true
 #   ENABLE_CF_ROUTE=false
 
-AARON_CORE_URL="${AARON_CORE_URL:-http://192.168.25.105:8090}"
+SERVER_LAN_IP="${SERVER_LAN_IP:-192.168.25.105}"
+APP_PORT="${APP_PORT:-3106}"
+AARON_CORE_URL="${AARON_CORE_URL:-http://${SERVER_LAN_IP}:8090}"
 AARON_OWNER_KEY="${AARON_OWNER_KEY:-}"
 ENABLE_DEFAULT_RULES="${ENABLE_DEFAULT_RULES:-true}"
 ENABLE_CF_ROUTE="${ENABLE_CF_ROUTE:-false}"
@@ -61,20 +63,20 @@ echo "[4/6] Mendaftarkan service 'perbaikan-iot' ke Service Registry..."
 curl -sS -X POST "${AARON_CORE_URL}/api/services" \
   -H "X-Aaron-Key: ${AARON_OWNER_KEY}" \
   -H "Content-Type: application/json" \
-  -d '{
-    "slug": "perbaikan-iot",
-    "name": "Perbaikan IoT",
-    "category": "web-app",
-    "description": "Sistem tiket perbaikan & maintenance perangkat IoT",
-    "internal_url": "http://perbaikan-iot:3106",
-    "local_domain": "perbaikan-iot.homelab",
-    "public_domain": "repair.homelabfa.online",
-    "port": 3106,
-    "protocol": "http",
-    "health_endpoint": "http://perbaikan-iot:3106/api/health",
-    "container_name": "perbaikan-iot",
-    "managed_by": "docker-compose"
-  }' || true
+  -d "{
+    \"slug\": \"perbaikan-iot\",
+    \"name\": \"Perbaikan IoT\",
+    \"category\": \"web-app\",
+    \"description\": \"Sistem tiket perbaikan & maintenance perangkat IoT\",
+    \"internal_url\": \"http://perbaikan-iot:${APP_PORT}\",
+    \"local_domain\": \"perbaikan-iot.homelab\",
+    \"public_domain\": \"repair.homelabfa.online\",
+    \"port\": ${APP_PORT},
+    \"protocol\": \"http\",
+    \"health_endpoint\": \"http://perbaikan-iot:${APP_PORT}/api/health\",
+    \"container_name\": \"perbaikan-iot\",
+    \"managed_by\": \"docker-compose\"
+  }" || true
 echo ""
 
 echo "[5/6] Sinkronisasi Nginx vhost lokal (*.homelab)..."
@@ -87,7 +89,7 @@ if [ "${ENABLE_CF_ROUTE}" = "true" ]; then
   curl -sS -X POST "${AARON_CORE_URL}/api/dns/routes" \
     -H "X-Aaron-Key: ${AARON_OWNER_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{"subdomain":"repair","service":"http://host.docker.internal:3106","note":"Perbaikan IoT"}' || true
+    -d "{\"subdomain\":\"repair\",\"service\":\"http://host.docker.internal:${APP_PORT}\",\"note\":\"Perbaikan IoT\"}" || true
   echo ""
 fi
 
@@ -96,38 +98,38 @@ if [ "${ENABLE_DEFAULT_RULES}" = "true" ]; then
   curl -sS -X POST "${AARON_CORE_URL}/api/rules" \
     -H "X-Aaron-Key: ${AARON_OWNER_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{
-      "name": "Auto-Tiket Eternal Offline",
-      "trigger_type": "mqtt",
-      "source_group": "eternal",
-      "topic_contains": "/SysCtrl",
-      "field_name": "STS",
-      "operator": "==",
-      "threshold": "OFF",
-      "action_notify": true,
-      "action_webhook_url": "http://perbaikan-iot:3106/api/webhooks/aaron",
-      "cooldown_sec": 900,
-      "quiet_hours": "23:00-06:00",
-      "is_enabled": true
-    }' || true
+    -d "{
+      \"name\": \"Auto-Tiket Eternal Offline\",
+      \"trigger_type\": \"mqtt\",
+      \"source_group\": \"eternal\",
+      \"topic_contains\": \"/SysCtrl\",
+      \"field_name\": \"STS\",
+      \"operator\": \"==\",
+      \"threshold\": \"OFF\",
+      \"action_notify\": true,
+      \"action_webhook_url\": \"http://perbaikan-iot:${APP_PORT}/api/webhooks/aaron\",
+      \"cooldown_sec\": 900,
+      \"quiet_hours\": \"23:00-06:00\",
+      \"is_enabled\": true
+    }" || true
   echo ""
 
   curl -sS -X POST "${AARON_CORE_URL}/api/rules" \
     -H "X-Aaron-Key: ${AARON_OWNER_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{
-      "name": "Auto-Tiket Eternal Overheat (>35C)",
-      "trigger_type": "mqtt",
-      "source_group": "eternal",
-      "topic_contains": "/Eternal/suhu",
-      "field_name": "suhu",
-      "operator": ">",
-      "threshold": "35",
-      "action_notify": true,
-      "action_webhook_url": "http://perbaikan-iot:3106/api/webhooks/aaron",
-      "cooldown_sec": 1800,
-      "is_enabled": true
-    }' || true
+    -d "{
+      \"name\": \"Auto-Tiket Eternal Overheat (>35C)\",
+      \"trigger_type\": \"mqtt\",
+      \"source_group\": \"eternal\",
+      \"topic_contains\": \"/Eternal/suhu\",
+      \"field_name\": \"suhu\",
+      \"operator\": \">\",
+      \"threshold\": \"35\",
+      \"action_notify\": true,
+      \"action_webhook_url\": \"http://perbaikan-iot:${APP_PORT}/api/webhooks/aaron\",
+      \"cooldown_sec\": 1800,
+      \"is_enabled\": true
+    }" || true
   echo ""
 fi
 
