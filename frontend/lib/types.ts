@@ -289,3 +289,24 @@ export interface AaronBackupResult {
   engine: string;
   result: Record<string, unknown>;
 }
+
+export type PlanPriority = "high" | "medium" | "low";
+export type PlanStatus = "planned" | "in_progress" | "done" | "skipped";
+
+export interface RepairPlanItem {
+  id: number;
+  plan_date: string;
+  device_serial: string;
+  device_id: string | null;
+  ticket_id: number | null;
+  priority: PlanPriority;
+  status: PlanStatus;
+  assigned_to: string;
+  notes: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  device_status: string | null;
+  factory_name: string | null;
+  line_name: string | null;
+}

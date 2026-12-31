@@ -13,10 +13,13 @@ import type {
   Line,
   MaintenanceStatus,
   PhotoType,
+  PlanPriority,
+  PlanStatus,
   ProblemCategory,
   Repair,
   RepairFilterParams,
   RepairPhoto,
+  RepairPlanItem,
   RepairTicket,
   SystemSettings,
   TicketActionType,
@@ -371,4 +374,30 @@ export const api = {
     }),
   triggerAaronBackup: () =>
     request<AaronBackupResult>("/aaron/backup", { method: "POST" }),
+
+  // Daily Repair Plans (iot_repair_plans)
+  listPlans: (params: { plan_date?: string; status?: string } = {}) =>
+    request<RepairPlanItem[]>(`/plans${buildQuery(params)}`),
+  createPlanItem: (payload: {
+    plan_date?: string;
+    device_serial: string;
+    device_id?: string | null;
+    ticket_id?: number | null;
+    priority?: PlanPriority;
+    assigned_to?: string;
+    notes?: string;
+  }) =>
+    request<RepairPlanItem>("/plans", { method: "POST", body: JSON.stringify(payload) }),
+  updatePlanItem: (
+    id: number,
+    payload: {
+      priority?: PlanPriority;
+      status?: PlanStatus;
+      assigned_to?: string;
+      notes?: string;
+    }
+  ) =>
+    request<RepairPlanItem>(`/plans/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deletePlanItem: (id: number) =>
+    request<void>(`/plans/${id}`, { method: "DELETE" }),
 };

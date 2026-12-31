@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Activity,
   CalendarClock,
+  ClipboardList,
   Cpu,
   Factory,
   FileSpreadsheet,
@@ -19,7 +19,9 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { AaronStatus } from "@/lib/types";
 import { AuthGuard } from "./AuthGuard";
 
 interface NavItem {
@@ -34,7 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Scan & New Repair", href: "/repairs/new", icon: QrCode },
   { label: "Repair Tickets", href: "/tickets", icon: Ticket },
   { label: "Maintenance", href: "/maintenance", icon: CalendarClock },
-  { label: "Homelab & Aaron", href: "/homelab", icon: Activity },
+  { label: "Repair Plan", href: "/plan", icon: ClipboardList },
   { label: "Device Registry", href: "/devices", icon: Cpu },
   { label: "Repair Records", href: "/repairs", icon: Wrench },
   { label: "Reports & Export", href: "/reports", icon: FileSpreadsheet },
@@ -61,6 +63,26 @@ export function AppShell({
   const { user, isAdmin, logout } = useAuth();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [aaronStatus, setAaronStatus] = useState<AaronStatus | null>(null);
+  const [aaronLoading, setAaronLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getAaronStatus()
+      .then((res) => {
+        if (active) setAaronStatus(res);
+      })
+      .catch(() => {
+        if (active) setAaronStatus(null);
+      })
+      .finally(() => {
+        if (active) setAaronLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
@@ -168,7 +190,53 @@ export function AppShell({
                 {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
               </div>
             </div>
-            {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+            <div className="flex shrink-0 items-center gap-2.5">
+              {(() => {
+                if (aaronLoading) {
+                  return (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-slate-400" />
+                      <span className="hidden sm:inline">Aaron Core...</span>
+                    </span>
+                  );
+                }
+                if (aaronStatus?.reachable) {
+                  return (
+                    <span
+                      title={`Terhubung ke Aaron API Core (${aaronStatus.base_url})`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700"
+                    >
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <span className="hidden sm:inline">Aaron Core: Connected</span>
+                      <span className="sm:hidden">Aaron</span>
+                    </span>
+                  );
+                }
+                if (aaronStatus?.configured) {
+                  return (
+                    <span
+                      title={aaronStatus.error || `Aaron API Core tidak terjangkau (${aaronStatus.base_url})`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700"
+                    >
+                      <span className="h-2 w-2 rounded-full bg-red-500" />
+                      <span className="hidden sm:inline">Aaron Core: Offline</span>
+                      <span className="sm:hidden">Aaron</span>
+                    </span>
+                  );
+                }
+                return (
+                  <span
+                    title={aaronStatus?.error || "Aaron API Core belum dikonfigurasi"}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-slate-400" />
+                    <span className="hidden sm:inline">Aaron Core: Standalone</span>
+                    <span className="sm:hidden">Standalone</span>
+                  </span>
+                );
+              })()}
+              {actions}
+            </div>
           </header>
 
           <main className="flex-1 p-4 lg:p-8">{children}</main>

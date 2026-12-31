@@ -1,6 +1,7 @@
 from perbaikan_iot.models.activity_log import ActivityLog
 from perbaikan_iot.models.device import Device
 from perbaikan_iot.models.factory import Factory, Line
+from perbaikan_iot.models.plan import RepairPlanItem
 from perbaikan_iot.models.repair import Repair, RepairPhoto
 from perbaikan_iot.models.setting import SystemSetting
 from perbaikan_iot.models.ticket import DeviceMaintenance, RepairTicket, RepairTicketLog
@@ -14,6 +15,7 @@ __all__ = [
     "Line",
     "Repair",
     "RepairPhoto",
+    "RepairPlanItem",
     "RepairTicket",
     "RepairTicketLog",
     "SystemSetting",
