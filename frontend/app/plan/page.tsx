@@ -79,8 +79,8 @@ export default function PlanPage() {
     try {
       const [planRows, deviceRows, ticketRows] = await Promise.all([
         api.listPlans({ plan_date: planDate }),
-        api.listDevices({ limit: 200 }),
-        api.listTickets({ status: "open", limit: 100 }),
+        api.listDevices(),
+        api.listTickets({ status: "open" }),
       ]);
       setPlans(planRows);
       setDevices(deviceRows);
