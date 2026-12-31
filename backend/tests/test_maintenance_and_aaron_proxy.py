@@ -87,3 +87,50 @@ def test_aaron_proxy_endpoints_and_admin_backup(
     assert bk.status_code == 200
     assert bk.json()["database_name"] == "perbaikan_iot"
     assert fake.backups == [("perbaikan_iot", "postgresql")]
+
+
+def test_aaron_upstream_401_maps_to_502_not_401(
+    client: TestClient,
+    tech_headers: dict[str, str],
+    monkeypatch,
+) -> None:
+    import httpx
+    from app.services.aaron_client import AaronCoreClient
+
+    class FakeResponse:
+        status_code = 401
+        text = '{"detail":"Invalid X-Aaron-Key"}'
+
+        def json(self):
+            return {"detail": "Invalid X-Aaron-Key"}
+
+    class FakeHttpClient:
+        def __init__(self, **_kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def request(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "Client", FakeHttpClient)
+    bad_client = AaronCoreClient(base_url="http://aaron-core:8090", api_key="wrong-key")
+    monkeypatch.setattr("app.api.v1.aaron.get_aaron_client", lambda: bad_client)
+
+    # Must NEVER return 401 to the frontend (which would log the user out!)
+    live_resp = client.get("/api/v1/aaron/mqtt/live", headers=tech_headers)
+    assert live_resp.status_code == 502
+    assert "X-Aaron-Key" in live_resp.json()["detail"]
+
+    logs_resp = client.get("/api/v1/aaron/mqtt/logs", headers=tech_headers)
+    assert logs_resp.status_code == 502
+    assert "X-Aaron-Key" in logs_resp.json()["detail"]
+
+    status_resp = client.get("/api/v1/aaron/status", headers=tech_headers)
+    assert status_resp.status_code == 200
+    assert status_resp.json()["reachable"] is False
+    assert "X-Aaron-Key" in status_resp.json()["error"]

@@ -12,6 +12,7 @@ export default function HomelabPage() {
   const [status, setStatus] = useState<AaronStatus | null>(null);
   const [liveDevices, setLiveDevices] = useState<AaronLiveDevices | null>(null);
   const [mqttLive, setMqttLive] = useState<unknown>(null);
+  const [mqttError, setMqttError] = useState<string | null>(null);
 
   const [testSerial, setTestSerial] = useState("ETL-ESP32-001");
   const [message, setMessage] = useState<string | null>(null);
@@ -20,9 +21,18 @@ export default function HomelabPage() {
 
   const loadAll = () => {
     setError(null);
+    setMqttError(null);
     api.getAaronStatus().then(setStatus).catch(() => {});
     api.getAaronLiveDevices().then(setLiveDevices).catch(() => {});
-    api.getAaronMqttLive({ group: "aaron", limit: 20 }).then(setMqttLive).catch(() => {});
+    api
+      .getAaronMqttLive({ group: "aaron", limit: 20 })
+      .then(setMqttLive)
+      .catch((err) => {
+        setMqttLive(null);
+        setMqttError(
+          err instanceof Error ? err.message : "Failed to load MQTT live events from Aaron Core."
+        );
+      });
   };
 
   useEffect(() => {
@@ -188,6 +198,11 @@ export default function HomelabPage() {
               Send Test Event
             </button>
           </form>
+          {mqttError && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {mqttError}
+            </p>
+          )}
           {mqttLive !== null && (
             <pre className="max-h-60 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">
               {JSON.stringify(mqttLive, null, 2)}

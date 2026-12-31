@@ -70,9 +70,17 @@ class AaronCoreClient:
             ) from exc
 
         if resp.status_code >= 400:
+            if resp.status_code in {401, 403}:
+                # Never propagate upstream Aaron Core 401/403 as client 401/403,
+                # otherwise the browser treats it as an expired app JWT and logs the user out.
+                raise AaronCoreError(
+                    f"Aaron Core rejected X-Aaron-Key (HTTP {resp.status_code}). "
+                    "Check AARON_API_KEY in .env.",
+                    status_code=502,
+                )
             raise AaronCoreError(
                 f"Aaron Core returned HTTP {resp.status_code} for {path}: {resp.text[:300]}",
-                status_code=resp.status_code if resp.status_code in {401, 403, 404} else 502,
+                status_code=404 if resp.status_code == 404 else 502,
             )
         try:
             return resp.json()
