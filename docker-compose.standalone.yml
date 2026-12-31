@@ -1,0 +1,73 @@
+# Self-contained standalone Compose (includes its own PostgreSQL 16 container)
+# Usage: docker compose -f docker-compose.standalone.yml up -d --build
+
+services:
+  frontend:
+    build: ./frontend
+    container_name: iot-repair-frontend
+    restart: unless-stopped
+    ports:
+      - "8085:3106"
+    environment:
+      PORT: "3106"
+      HOSTNAME: "0.0.0.0"
+      BACKEND_INTERNAL_URL: http://backend:8000
+      TZ: ${TZ:-Asia/Jakarta}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    container_name: iot-repair-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://iot_repair:iot_repair_pass@db:5432/iot_repair}
+      PG_POOL_MIN: ${PG_POOL_MIN:-1}
+      PG_POOL_MAX: ${PG_POOL_MAX:-5}
+      SECRET_KEY: ${SECRET_KEY:-change-this-secret-in-production-min-32-chars}
+      PHOTO_STORAGE: /app/storage
+      PHOTO_STORAGE_MODE: ${PHOTO_STORAGE_MODE:-auto}
+      AARON_CORE_URL: ${AARON_CORE_URL:-}
+      AARON_API_KEY: ${AARON_API_KEY:-}
+      AARON_MINIO_BUCKET: ${AARON_MINIO_BUCKET:-images}
+      AARON_MQTT_PREFIX: ${AARON_MQTT_PREFIX:-aaron/perbaikan-iot}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:8085,http://localhost:3106}
+      MAX_PHOTO_SIZE_MB: ${MAX_PHOTO_SIZE_MB:-10}
+      DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-ChangeMe123!}
+      SEED_SAMPLE_DATA: ${SEED_SAMPLE_DATA:-false}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - repair_photos:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  db:
+    image: postgres:16-alpine
+    container_name: iot-repair-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DB:-iot_repair}
+      POSTGRES_USER: ${PG_USER:-iot_repair}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-iot_repair_pass}
+    volumes:
+      - repair_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-iot_repair} -d ${PG_DB:-iot_repair}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  repair_db:
+  repair_photos:

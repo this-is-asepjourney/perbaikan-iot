@@ -1,0 +1,67 @@
+# Homelab Production Compose (Dell OptiPlex 7050, shared PostgreSQL 16, Aaron Core v3.5)
+# Requires external Docker network `homelab` created by the homelab stack.
+# For self-contained local testing with its own PostgreSQL container, use docker-compose.standalone.yml.
+
+services:
+  perbaikan-iot:
+    build: ./frontend
+    container_name: perbaikan-iot
+    init: true
+    restart: unless-stopped
+    mem_limit: 192m
+    mem_reservation: 64m
+    ports:
+      - "${APP_PORT:-3106}:3106"
+    environment:
+      PORT: "3106"
+      HOSTNAME: "0.0.0.0"
+      NODE_OPTIONS: "--max-old-space-size=144"
+      BACKEND_INTERNAL_URL: http://perbaikan-iot-api:8000
+      TZ: ${TZ:-Asia/Jakarta}
+    labels:
+      aaron.layer: "apps"
+      aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3106/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    depends_on:
+      perbaikan-iot-api:
+        condition: service_healthy
+    networks:
+      - homelab
+
+  perbaikan-iot-api:
+    build: ./backend
+    container_name: perbaikan-iot-api
+    init: true
+    restart: unless-stopped
+    mem_limit: 192m
+    mem_reservation: 64m
+    env_file:
+      - .env
+    environment:
+      PHOTO_STORAGE: /app/storage
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - repair_photos:/app/storage
+    labels:
+      aaron.layer: "apps"
+      aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - homelab
+
+volumes:
+  repair_photos:
+
+networks:
+  homelab:
+    external: true

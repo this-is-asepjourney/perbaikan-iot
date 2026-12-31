@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import {
+  Activity,
+  CalendarClock,
+  Cpu,
+  Factory,
+  FileSpreadsheet,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  QrCode,
+  Settings,
+  Ticket,
+  Users,
+  Wrench,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { AuthGuard } from "./AuthGuard";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  adminOnly?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Scan & New Repair", href: "/repairs/new", icon: QrCode },
+  { label: "Repair Tickets", href: "/tickets", icon: Ticket },
+  { label: "Maintenance", href: "/maintenance", icon: CalendarClock },
+  { label: "Homelab & Aaron", href: "/homelab", icon: Activity },
+  { label: "Device Registry", href: "/devices", icon: Cpu },
+  { label: "Repair Records", href: "/repairs", icon: Wrench },
+  { label: "Reports & Export", href: "/reports", icon: FileSpreadsheet },
+  { label: "Factory & Line", href: "/factories", icon: Factory },
+  { label: "User Management", href: "/users", icon: Users, adminOnly: true },
+  { label: "Settings & Audit", href: "/settings", icon: Settings, adminOnly: true },
+];
+
+interface AppShellProps {
+  children: React.ReactNode;
+  title?: string;
+  subtitle?: string;
+  adminOnly?: boolean;
+  actions?: React.ReactNode;
+}
+
+export function AppShell({
+  children,
+  title,
+  subtitle,
+  adminOnly = false,
+  actions,
+}: AppShellProps) {
+  const { user, isAdmin, logout } = useAuth();
+  const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+
+  const isActive = (href: string) => {
+    if (href === "/dashboard") return pathname === "/dashboard";
+    if (href === "/repairs") {
+      return pathname === "/repairs" || (pathname.startsWith("/repairs/") && pathname !== "/repairs/new");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  return (
+    <AuthGuard adminOnly={adminOnly}>
+      <div className="flex min-h-screen bg-slate-50">
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200 lg:static lg:translate-x-0 ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+            <Link href="/dashboard" className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <Wrench className="h-4 w-4" />
+              </div>
+              <div className="leading-tight">
+                <p className="text-sm font-semibold tracking-tight">IoT Repair</p>
+                <p className="text-[11px] text-slate-400">Management v1.0</p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+              aria-label="Close menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+            {visibleItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-slate-800 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-white">
+                  {user?.full_name || user?.username}
+                </p>
+                <p className="text-xs capitalize text-slate-400">{user?.role}</p>
+              </div>
+              <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-300">
+                {user?.role === "admin" ? "ADM" : "TECH"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div className="min-w-0">
+                {title && <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>}
+                {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
+              </div>
+            </div>
+            {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          </header>
+
+          <main className="flex-1 p-4 lg:p-8">{children}</main>
+        </div>
+      </div>
+    </AuthGuard>
+  );
+}
