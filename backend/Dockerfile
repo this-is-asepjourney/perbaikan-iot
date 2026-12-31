@@ -13,7 +13,7 @@ COPY migrations ./migrations
 COPY app ./app
 COPY entrypoint.sh .
 
-RUN chmod +x entrypoint.sh && mkdir -p /app/storage
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh && mkdir -p /app/storage
 
 ENV API_PORT=8106
 EXPOSE 8106

@@ -8,7 +8,9 @@ from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.core.config import settings
 
-_hasher = PasswordHasher()
+# OWASP Argon2id minimum (19 MiB RAM) for safe memory headroom on constrained homelab containers.
+# Still verifies any hashes previously created with different Argon2 parameters.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 
 
 def hash_password(password: str) -> str:

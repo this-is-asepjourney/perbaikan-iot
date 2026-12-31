@@ -23,7 +23,7 @@ services:
       aaron.layer: "apps"
       aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3106/api/health >/dev/null || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3106/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -39,7 +39,7 @@ services:
     container_name: perbaikan-iot-api
     init: true
     restart: unless-stopped
-    mem_limit: 192m
+    mem_limit: 256m
     mem_reservation: 64m
     env_file:
       - .env
@@ -53,7 +53,7 @@ services:
       aaron.layer: "apps"
       aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"API_PORT\",\"8106\")}/api/health')\""]
+      test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('API_PORT', '8106') + '/api/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
