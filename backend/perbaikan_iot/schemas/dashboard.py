@@ -22,6 +22,13 @@ class LineRepairCount(BaseModel):
     repair_count: int
 
 
+class DailyTrendPoint(BaseModel):
+    date: str
+    incoming_repairs: int
+    completed_repairs: int
+    net_change: int
+
+
 class DashboardSummary(BaseModel):
     total_devices: int
     total_repairs: int
@@ -32,6 +39,7 @@ class DashboardSummary(BaseModel):
     need_replacement_repairs: int
     repairs_by_factory: list[FactoryRepairCount]
     repairs_by_line: list[LineRepairCount]
+    daily_trends: list[DailyTrendPoint]
     recent_repairs: list[RepairResponse]
 
 

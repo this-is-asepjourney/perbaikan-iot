@@ -153,6 +153,13 @@ export interface LineRepairCount {
   repair_count: number;
 }
 
+export interface DailyTrendPoint {
+  date: string;
+  incoming_repairs: number;
+  completed_repairs: number;
+  net_change: number;
+}
+
 export interface DashboardSummary {
   total_devices: number;
   total_repairs: number;
@@ -163,6 +170,7 @@ export interface DashboardSummary {
   need_replacement_repairs: number;
   repairs_by_factory: FactoryRepairCount[];
   repairs_by_line: LineRepairCount[];
+  daily_trends?: DailyTrendPoint[];
   recent_repairs: Repair[];
 }
 

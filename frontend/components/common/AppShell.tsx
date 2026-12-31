@@ -12,6 +12,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   Settings,
   Ticket,
@@ -63,8 +65,30 @@ export function AppShell({
   const { user, isAdmin, logout } = useAuth();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [aaronStatus, setAaronStatus] = useState<AaronStatus | null>(null);
   const [aaronLoading, setAaronLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("iot_sidebar_hidden");
+      if (saved === "1") setSidebarHidden(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleDesktopSidebar = () => {
+    setSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("iot_sidebar_hidden", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -105,8 +129,12 @@ export function AppShell({
         )}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200 lg:static lg:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-slate-900 text-slate-100 transition-all duration-200 lg:static ${
+            sidebarOpen ? "w-64 translate-x-0" : "w-64 -translate-x-full"
+          } ${
+            sidebarHidden
+              ? "lg:w-0 lg:translate-x-0 lg:overflow-hidden lg:border-0"
+              : "lg:w-64 lg:translate-x-0"
           }`}
         >
           <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
@@ -184,6 +212,19 @@ export function AppShell({
                 aria-label="Open menu"
               >
                 <Menu className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleDesktopSidebar}
+                className="hidden rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+                title={sidebarHidden ? "Tampilkan Sidebar" : "Sembunyikan Sidebar"}
+                aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+              >
+                {sidebarHidden ? (
+                  <PanelLeftOpen className="h-4 w-4" />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" />
+                )}
               </button>
               <div className="min-w-0">
                 {title && <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>}

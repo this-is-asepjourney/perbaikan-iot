@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -5,8 +7,15 @@ from perbaikan_iot.models.device import Device
 from perbaikan_iot.models.factory import Factory, Line
 from perbaikan_iot.models.repair import Repair
 from perbaikan_iot.repositories.repair_repo import RepairRepository
-from perbaikan_iot.schemas.dashboard import DashboardSummary, FactoryRepairCount, LineRepairCount
+from perbaikan_iot.schemas.dashboard import (
+    DailyTrendPoint,
+    DashboardSummary,
+    FactoryRepairCount,
+    LineRepairCount,
+)
 from perbaikan_iot.services.repair_service import serialize_repair
+
+JAKARTA_TZ = timezone(timedelta(hours=7))
 
 
 class DashboardService:
@@ -75,6 +84,41 @@ class DashboardService:
 
         recent = self.repairs.list_filtered(include_cancelled=False, limit=10, offset=0)
 
+        today = datetime.now(JAKARTA_TZ).date()
+        start_date = today - timedelta(days=13)
+        trend_rows = self.db.execute(
+            select(Repair.repair_date, Repair.status, func.count(Repair.id))
+            .where(
+                Repair.is_cancelled.is_(False),
+                Repair.repair_date >= start_date,
+                Repair.repair_date <= today,
+            )
+            .group_by(Repair.repair_date, Repair.status)
+        ).all()
+
+        incoming_by_day: dict[str, int] = {}
+        completed_by_day: dict[str, int] = {}
+        for r_date, r_status, r_count in trend_rows:
+            day_key = r_date.isoformat()
+            cnt = int(r_count)
+            incoming_by_day[day_key] = incoming_by_day.get(day_key, 0) + cnt
+            if r_status == "completed":
+                completed_by_day[day_key] = completed_by_day.get(day_key, 0) + cnt
+
+        daily_trends: list[DailyTrendPoint] = []
+        for offset in range(14):
+            d = (start_date + timedelta(days=offset)).isoformat()
+            inc = incoming_by_day.get(d, 0)
+            comp = completed_by_day.get(d, 0)
+            daily_trends.append(
+                DailyTrendPoint(
+                    date=d,
+                    incoming_repairs=inc,
+                    completed_repairs=comp,
+                    net_change=inc - comp,
+                )
+            )
+
         return DashboardSummary(
             total_devices=total_devices,
             total_repairs=total_repairs,
@@ -85,5 +129,6 @@ class DashboardService:
             need_replacement_repairs=counts.get("need_replacement", 0),
             repairs_by_factory=repairs_by_factory,
             repairs_by_line=repairs_by_line,
+            daily_trends=daily_trends,
             recent_repairs=[serialize_repair(r) for r in recent],
         )
