@@ -4,7 +4,7 @@ import io
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
-from app.services.report_service import EXPORT_COLUMNS
+from perbaikan_iot.services.report_service import EXPORT_COLUMNS
 
 
 def test_dashboard_summary_and_filtered_exports(

@@ -8,12 +8,12 @@ from PIL import Image
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import settings
-from app.core.database import Base, get_db
-from app.core.security import hash_password
-from app.main import app
-from app.models.user import User
-from app.services.settings_service import SettingsService
+from perbaikan_iot.core.config import settings
+from perbaikan_iot.core.database import Base, get_db
+from perbaikan_iot.core.security import hash_password
+from perbaikan_iot.main import app
+from perbaikan_iot.models.user import User
+from perbaikan_iot.services.settings_service import SettingsService
 
 
 def make_image_bytes(fmt: str = "PNG", size: tuple[int, int] = (32, 32), color: str = "blue") -> bytes:

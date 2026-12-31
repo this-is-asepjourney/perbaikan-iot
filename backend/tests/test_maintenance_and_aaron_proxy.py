@@ -11,7 +11,7 @@ def test_preventive_maintenance_lifecycle(
     monkeypatch,
 ) -> None:
     fake = FakeAaronClient()
-    monkeypatch.setattr("app.services.maintenance_service.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.services.maintenance_service.get_aaron_client", lambda: fake)
 
     past_due = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
     created = client.post(
@@ -50,7 +50,7 @@ def test_aaron_proxy_endpoints_and_admin_backup(
     monkeypatch,
 ) -> None:
     fake = FakeAaronClient()
-    monkeypatch.setattr("app.api.v1.aaron.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.api.v1.aaron.get_aaron_client", lambda: fake)
 
     st = client.get("/api/v1/aaron/status", headers=tech_headers)
     assert st.status_code == 200
@@ -95,7 +95,7 @@ def test_aaron_upstream_401_maps_to_502_not_401(
     monkeypatch,
 ) -> None:
     import httpx
-    from app.services.aaron_client import AaronCoreClient
+    from perbaikan_iot.services.aaron_client import AaronCoreClient
 
     class FakeResponse:
         status_code = 401
@@ -119,7 +119,7 @@ def test_aaron_upstream_401_maps_to_502_not_401(
 
     monkeypatch.setattr(httpx, "Client", FakeHttpClient)
     bad_client = AaronCoreClient(base_url="http://aaron-core:8090", api_key="wrong-key")
-    monkeypatch.setattr("app.api.v1.aaron.get_aaron_client", lambda: bad_client)
+    monkeypatch.setattr("perbaikan_iot.api.v1.aaron.get_aaron_client", lambda: bad_client)
 
     # Must NEVER return 401 to the frontend (which would log the user out!)
     live_resp = client.get("/api/v1/aaron/mqtt/live", headers=tech_headers)

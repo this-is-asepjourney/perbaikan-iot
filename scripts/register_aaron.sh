@@ -107,7 +107,7 @@ if [ "${ENABLE_DEFAULT_RULES}" = "true" ]; then
       \"operator\": \"==\",
       \"threshold\": \"OFF\",
       \"action_notify\": true,
-      \"action_webhook_url\": \"http://perbaikan-iot:${APP_PORT}/api/webhooks/aaron\",
+      \"action_webhook_url\": \"http://127.0.0.1:8090/perbaikan-iot/api/webhooks/aaron\",
       \"cooldown_sec\": 900,
       \"quiet_hours\": \"23:00-06:00\",
       \"is_enabled\": true
@@ -126,7 +126,7 @@ if [ "${ENABLE_DEFAULT_RULES}" = "true" ]; then
       \"operator\": \">\",
       \"threshold\": \"35\",
       \"action_notify\": true,
-      \"action_webhook_url\": \"http://perbaikan-iot:${APP_PORT}/api/webhooks/aaron\",
+      \"action_webhook_url\": \"http://127.0.0.1:8090/perbaikan-iot/api/webhooks/aaron\",
       \"cooldown_sec\": 1800,
       \"is_enabled\": true
     }" || true

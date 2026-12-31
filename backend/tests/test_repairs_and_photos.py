@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.core.config import settings
+from perbaikan_iot.core.config import settings
 from tests.conftest import make_image_bytes
 
 

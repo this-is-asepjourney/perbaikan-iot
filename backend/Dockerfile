@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY alembic.ini .
 COPY migrations ./migrations
-COPY app ./app
+COPY perbaikan_iot ./perbaikan_iot
 COPY entrypoint.sh .
 
 RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh && mkdir -p /app/storage

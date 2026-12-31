@@ -1,6 +1,7 @@
-# Homelab Production Compose (Dell OptiPlex 7050, shared PostgreSQL 16, Aaron Core v3.5)
-# Requires external Docker network `homelab` created by the homelab stack.
-# Ports avoid conflicts with: 3001 (Uptime Kuma), 3005 (PSM Web), 8000 (PAP API), 8001 (PSM API), 8090 (Aaron Core).
+# Homelab Production Compose (Single Unified API Mode — Aaron Core hosts perbaikan-iot backend at /perbaikan-iot)
+# Eliminates the duplicate perbaikan-iot-api container (~150-256 MB RAM saved on Dell OptiPlex 7050 3.2 GiB).
+# Requires external Docker network `homelab` created by the homelab stack and aaron-core running.
+# For standalone backend debugging, run: docker compose --profile standalone-api up -d perbaikan-iot-api
 # For self-contained local testing with its own PostgreSQL container, use docker-compose.standalone.yml.
 
 services:
@@ -17,24 +18,22 @@ services:
       PORT: "3106"
       HOSTNAME: "0.0.0.0"
       NODE_OPTIONS: "--max-old-space-size=144"
-      BACKEND_INTERNAL_URL: http://perbaikan-iot-api:${API_PORT:-8106}
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://aaron-core:8090/perbaikan-iot}
       TZ: ${TZ:-Asia/Jakarta}
     labels:
       aaron.layer: "apps"
-      aaron.connects_to: "postgres:sql,aaron-core:http,mosquitto:mqtt,minio:s3"
+      aaron.connects_to: "aaron-core:http"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3106/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 25s
-    depends_on:
-      perbaikan-iot-api:
-        condition: service_healthy
     networks:
       - homelab
 
   perbaikan-iot-api:
+    profiles: ["standalone-api"]
     build: ./backend
     container_name: perbaikan-iot-api
     init: true

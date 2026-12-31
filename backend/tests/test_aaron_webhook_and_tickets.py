@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings, settings
+from perbaikan_iot.core.config import Settings, settings
 from tests.conftest import make_image_bytes
 
 
@@ -86,7 +86,7 @@ def test_aaron_webhook_secret_dedup_and_publish(
 ) -> None:
     fake = FakeAaronClient()
     monkeypatch.setattr(settings, "WEBHOOK_SECRET", "top-secret-webhook")
-    monkeypatch.setattr("app.services.ticket_service.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.services.ticket_service.get_aaron_client", lambda: fake)
 
     # Register matching device so auto-link works
     fa = factory_and_lines["factory_a"]
@@ -168,7 +168,7 @@ def test_ticket_manual_logs_and_evidence_upload_via_aaron_minio(
 ) -> None:
     fake = FakeAaronClient()
     monkeypatch.setattr(settings, "PHOTO_STORAGE_MODE", "auto")
-    monkeypatch.setattr("app.services.ticket_service.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.services.ticket_service.get_aaron_client", lambda: fake)
 
     created = client.post(
         "/api/v1/tickets",
@@ -214,8 +214,8 @@ def test_repair_photo_uploads_to_aaron_minio_when_configured(
 ) -> None:
     fake = FakeAaronClient()
     monkeypatch.setattr(settings, "PHOTO_STORAGE_MODE", "auto")
-    monkeypatch.setattr("app.services.photo_service.get_aaron_client", lambda: fake)
-    monkeypatch.setattr("app.services.repair_service.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.services.photo_service.get_aaron_client", lambda: fake)
+    monkeypatch.setattr("perbaikan_iot.services.repair_service.get_aaron_client", lambda: fake)
 
     fa = factory_and_lines["factory_a"]
     l1 = factory_and_lines["fa_line_1"]
